@@ -8,24 +8,31 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#131316;--card:#1f1f24;--fg:#eee;--mute:#9b9ba6;--line:#44444d;--ok:#4ade80;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#131316;--card:#1f1f24;--fg:#eee;--mute:#9b9ba6;--line:#44444d;--ok:#4ade80;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;padding:12px;max-width:520px;margin-inline:auto}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;padding:8px;max-width:520px;margin-inline:auto}
 button,input,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:36px}
 .card{background:var(--card);border-radius:12px;padding:10px;margin-top:10px}
 .row{display:flex;gap:6px;align-items:center;margin-top:8px}
 .row:first-child{margin-top:0}
 .grow{flex:1;min-width:0}
-.name{width:5.5em;font-weight:700}
-.balls{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}
-.balls button{padding:0;aspect-ratio:1;min-height:0;border-radius:50%;border-style:dashed;color:var(--mute)}
-.balls button.has{background:var(--ball);border:0;color:#1b1b20;font-weight:700}
+.line{display:grid;grid-template-columns:2.9em repeat(7,minmax(0,1fr)) 2em 3.6em;gap:3px;align-items:center;text-align:center}
+.item{background:var(--card);border:2px solid transparent;border-radius:10px;padding:4px;margin-top:4px}
+.item.near{border-color:var(--ok)}
+.line button{padding:0;min-height:34px;white-space:nowrap;overflow:hidden}
+.line .name,.line .st{border:0;background:none;font-size:13px}
+.name{font-weight:700}
+.line .ball{min-height:0;aspect-ratio:1;border-radius:50%;color:var(--mute)}
+.line .ball.has{background:var(--ball);border-color:var(--ball);color:#1b1b20;font-weight:700}
+.line .unk{border-style:dashed;opacity:.4}
 .num{width:3.6em;text-align:center}
+.wide{width:7em}
 .mute{color:var(--mute)}
 .ok{color:var(--ok);font-weight:700}
-.n2{min-width:2.5em;text-align:center}
+.n2{min-width:2.8em}
 </style></head><body>
 <div class="row"><button class="grow" id="t0">台式机 12号</button><button class="grow" id="t1">笔记本 6号</button></div>
 <div class="row"><b class="grow">龙珠记录</b><button id="sort">排序：编号</button></div>
 <div id="sum" class="mute" style="margin-top:6px">读取中…</div>
+<div class="line mute" style="margin-top:8px;padding:0 6px;font-size:12px"><span>号</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>神龙</span><span>冷却</span></div>
 <div id="list"></div>
 <div class="card"><div class="row"><button class="grow" id="exp">导出备份</button><button class="grow" id="imp">导入备份</button></div><textarea id="bak" rows="3" style="width:100%;margin-top:8px" placeholder="备份文字"></textarea></div>
 <script>
@@ -45,44 +52,46 @@ function save(){
 }
 function change(id,patch){Object.assign(data[id],patch);paint(id);summary();save()}
 function make(id){
-  const c=$('div','card'),top=$('div','row'),name=$('input','name'),minus=$('button','n2','−'),dr=$('span','grow'),plus=$('button','n2','+');
-  name.onchange=()=>change(id,{name:name.value});
-  minus.onclick=()=>change(id,{dragons:Math.max(0,data[id].dragons-1)});
-  plus.onclick=()=>change(id,{dragons:data[id].dragons+1});
-  dr.style.textAlign='center';
-  top.append(name,minus,dr,plus);
-  const balls=$('div','balls'),bs=[1,2,3,4,5,6,7].map(n=>{const b=$('button','',n);b.onclick=()=>{
+  const c=$('div','item'),line=$('div','line'),name=$('button','name'),dr=$('span'),st=$('button','st'),panel=$('div');
+  const bs=[1,2,3,4,5,6,7].map(n=>{const b=$('button','ball',n);b.onclick=()=>{
     let m=data[id].miss??'1234567';
     m=m.includes(n)?m.replace(n,''):[...m+n].sort().join('');
-    change(id,{miss:m})};balls.append(b);return b});
-  const info=$('div','row'),txt=$('span','grow'),reset=$('button','','清空龙珠');let armed;
+    change(id,{miss:m})};return b});
+  name.onclick=st.onclick=()=>panel.hidden=!panel.hidden;
+  line.append(name,...bs,dr,st);
+  panel.hidden=true;
+  const r1=$('div','row'),nm=$('input','wide'),minus=$('button','n2','龙 −'),plus=$('button','n2','龙 +'),reset=$('button','grow','清空龙珠');let armed;
+  nm.onchange=()=>change(id,{name:nm.value});
+  minus.onclick=()=>change(id,{dragons:Math.max(0,data[id].dragons-1)});
+  plus.onclick=()=>change(id,{dragons:data[id].dragons+1});
   reset.onclick=()=>{if(armed){clearTimeout(armed);armed=0;reset.textContent='清空龙珠';change(id,{miss:'1234567'})}
     else{reset.textContent='再点确认';armed=setTimeout(()=>{armed=0;reset.textContent='清空龙珠'},3000)}};
-  info.append(txt,reset);
-  const cd=$('div','row'),left=$('span','grow'),h=$('input','num'),m=$('input','num'),go=$('button','','开始'),off=$('button','','清除');
+  r1.append(nm,minus,plus,reset);
+  const r2=$('div','row'),h=$('input','num'),m=$('input','num'),go=$('button','grow','开始冷却'),off=$('button','','清除');
   h.type=m.type='number';h.placeholder='时';m.placeholder='分';h.min=m.min=0;
-  go.onclick=()=>{const s=(+h.value||0)*3600+(+m.value||0)*60;if(s>0){h.value=m.value='';change(id,{end:Date.now()+s*1000})}};
+  go.onclick=()=>{const t=(+h.value||0)*3600+(+m.value||0)*60;if(t>0){h.value=m.value='';panel.hidden=true;change(id,{end:Date.now()+t*1000})}};
   off.onclick=()=>change(id,{end:0});
-  cd.append(left,h,m,go,off);
-  c.append(top,balls,info,cd);list.append(c);
-  cards[id]={c,name,dr,bs,txt,left};
+  r2.append(h,m,go,off);
+  panel.append(r1,r2);c.append(line,panel);list.append(c);
+  cards[id]={c,name,nm,dr,bs,st};
 }
 function paint(id){
-  const d=data[id],k=cards[id];
-  if(document.activeElement!==k.name)k.name.value=d.name;
-  k.dr.textContent='神龙 '+d.dragons;
-  k.bs.forEach((b,i)=>b.className=d.miss!=null&&!d.miss.includes(i+1)?'has':'');
-  k.txt.textContent=d.miss==null?'龙珠未记录':d.miss?'差 '+d.miss:'已集齐';
-  k.txt.className='grow'+(d.miss===''?' ok':'');
+  const d=data[id],k=cards[id],u=d.miss==null;
+  k.name.textContent=d.name;
+  if(document.activeElement!==k.nm)k.nm.value=d.name;
+  k.dr.textContent=d.dragons;
+  k.bs.forEach((b,i)=>b.className='ball'+(u?' unk':d.miss.includes(i+1)?'':' has'));
+  k.c.className='item'+(!u&&d.miss.length<2?' near':'');
   tick(id);
 }
 function tick(id){
-  const e=data[id].end,el=cards[id].left;let t='无冷却',ok=false;
-  if(e<0)t='冷却中，未填时间';
+  const e=data[id].end,el=cards[id].st;let t='＋冷却',cls='mute';
+  if(e<0){t='冷却中';cls=''}
   else if(e){const s=Math.ceil((e-Date.now())/1000);
-    if(s>0)t='冷却 '+Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-    else{t='冷却好了';ok=true}}
-  el.textContent=t;el.className='grow'+(ok?' ok':'');
+    if(s>0){const two=v=>String(v).padStart(2,'0');cls='';
+      t=s>=3600?Math.floor(s/3600)+'时'+two(Math.floor(s/60)%60):Math.floor(s/60)+':'+two(s%60)}
+    else{t='好了';cls='ok'}}
+  el.textContent=t;el.className='st '+cls;
 }
 function summary(){
   const known=Object.values(data).filter(d=>d.miss!=null);
